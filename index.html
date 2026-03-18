@@ -1,0 +1,178 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilim ve Teknik Portalı</title>
+    <style>
+        /* FOTOĞRAFTAKİ ANA TASARIM */
+        :root { --turkuaz: #1abc9c; }
+        body { 
+            margin: 0; font-family: 'Segoe UI', sans-serif; 
+            background: linear-gradient(180deg, #b13c31 0%, #298132 50%, #298132 100%); 
+            min-height: 100vh; overflow-x: hidden;
+        }
+
+        /* YAN MENÜ */
+        .sidebar { 
+            position: fixed; left: -260px; width: 250px; height: 100%; 
+            background: #111; color: white; transition: 0.3s; z-index: 2000; 
+        }
+        .sidebar.active { left: 0; }
+        .sidebar div { padding: 15px 25px; cursor: pointer; border-bottom: 1px solid #222; }
+        .sidebar div:hover { background: var(--turkuaz); }
+        .close-btn { text-align: right; padding: 10px; font-size: 20px; cursor: pointer; }
+
+        /* ÜST MENÜ BUTONU */
+        .menu-btn { 
+            position: fixed; top: 15px; left: 15px; 
+            background: #111; color: white; border: none; 
+            width: 45px; height: 45px; border-radius: 5px; 
+            cursor: pointer; font-size: 24px; z-index: 1000;
+        }
+
+        /* ANA KART (Fotoğraftaki beyaz kutu) */
+        .container { 
+            max-width: 900px; margin: 80px auto; padding: 20px; text-align: center; 
+        }
+        h1 { color: white; font-size: 32px; margin-bottom: 5px; }
+        .sub { color: #eee; margin-bottom: 40px; }
+
+        .card { 
+            background: white; border-radius: 20px; padding: 40px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2); text-align: left; 
+            position: relative; margin-bottom: 30px;
+        }
+        .card img { width: 100%; border-radius: 15px; margin-top: 15px; }
+
+        /* BOT GİRİŞ ALANI (Tam istediğin yer) */
+        .bot-input { 
+            width: 100%; padding: 12px; margin: 15px 0; 
+            border: 2px solid #000; border-radius: 8px; font-size: 16px;
+        }
+        .sorgula-btn { 
+            background: var(--turkuaz); color: white; border: none; 
+            width: 100%; padding: 15px; border-radius: 10px; 
+            font-weight: bold; cursor: pointer; font-size: 18px;
+        }
+
+        /* ÜS YÖNETİMİ PANELİ (Sadece şifreyle açılır) */
+        #admin-panel { 
+            display: none; margin-top: 25px; border-top: 2px dashed var(--turkuaz); 
+            padding-top: 20px; 
+        }
+        .admin-box { background: #f9f9f9; padding: 20px; border-radius: 15px; margin-top: 10px; border: 1px solid #ddd; }
+        
+        /* GRID SİSTEMİ (Arşiv için) */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .del-btn { position: absolute; top: 10px; right: 10px; background: red; color: white; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; display: none; }
+    </style>
+</head>
+<body>
+
+    <button class="menu-btn" onclick="toggleM()">☰</button>
+
+    <div class="sidebar" id="side">
+        <div class="close-btn" onclick="toggleM()">✕</div>
+        <div onclick="go('ana')">🏠 Ana Sayfa</div>
+        <div onclick="go('arsiv')">📚 Arşiv</div>
+        <div onclick="go('test')">📝 Deneyler</div>
+        <div onclick="go('bot')">🤖 Bilim Botu</div>
+    </div>
+
+    <div class="container" id="main">
+        </div>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('musa_v3_db')) || { books: [], tests: [] };
+        let isPatron = false;
+
+        function go(page) {
+            const m = document.getElementById('main');
+            toggleM(false);
+            
+            if(page === 'ana') {
+                m.innerHTML = `
+                    <h1>Bilim ve Keşif Portalı</h1>
+                    <p class="sub">Evrenin sırlarını keşfetmeye hazır mısınız?</p>
+                    <div class="card">
+                        <h2>Günün Keşfi 🚀</h2>
+                        <p>Bilim, her gün yeni bir kapı aralar. Bugün hangi gerçeği öğreneceksin?</p>
+                        <img src="https://picsum.photos/800/400">
+                    </div>`;
+            } 
+            else if(page === 'arsiv') {
+                let h = `<h1>Bilim Arşivi</h1><div class="grid">`;
+                db.books.forEach((b, i) => {
+                    h += `<div class="card" style="padding:20px">
+                            <button class="del-btn" style="display:${isPatron?'block':'none'}" onclick="del('b',${i})">✕</button>
+                            <img src="${b.img}" style="height:200px">
+                            <h3>${b.t}</h3><p>${b.d}</p>
+                          </div>`;
+                });
+                m.innerHTML = h + `</div>`;
+            }
+            else if(page === 'test') {
+                let h = `<h1>Deney Alanı</h1>`;
+                db.tests.forEach((t, i) => {
+                    h += `<div class="card">
+                            <button class="del-btn" style="display:${isPatron?'block':'none'}" onclick="del('t',${i})">✕</button>
+                            <h3>${t.q}</h3>
+                            <input id="ans${i}" class="bot-input" style="border:1px solid #ddd" placeholder="Cevap...">
+                            <button class="sorgula-btn" onclick="check(${i},'${t.a}')">Kontrol Et</button>
+                          </div>`;
+                });
+                m.innerHTML = h;
+            }
+            else if(page === 'bot') {
+                m.innerHTML = `
+                    <h1>Bilim Botu v3</h1>
+                    <div class="card">
+                        <input type="password" id="pass" class="bot-input" placeholder="patron123">
+                        <button class="sorgula-btn" onclick="login()">Sorgula</button>
+                        
+                        <div id="admin-panel">
+                            <p style="color:#1abc9c; font-weight:bold;">🔒 Sistem Yetkisi Onaylandı.</p>
+                            <div class="admin-box">
+                                <h3>🎨 Üs Yönetimi</h3>
+                                Zemin: <input type="color" onchange="document.body.style.background=this.value">
+                                <hr>
+                                <h3>✍️ Yeni Veri Girişi</h3>
+                                <select id="type" class="bot-input"><option value="b">Kütüphane</option><option value="t">Soru</option></select>
+                                <input id="v1" class="bot-input" placeholder="Başlık / Soru">
+                                <input id="v2" class="bot-input" placeholder="Resim URL / Cevap">
+                                <textarea id="v3" class="bot-input" placeholder="İçerik..."></textarea>
+                                <button class="sorgula-btn" onclick="save()">SİSTEMİ GÜNCELLE</button>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        function login() {
+            if(document.getElementById('pass').value === "patron123") {
+                isPatron = true;
+                document.getElementById('admin-panel').style.display = "block";
+            }
+        }
+
+        function save() {
+            const t = document.getElementById('type').value;
+            const data = { t: document.getElementById('v1').value, img: document.getElementById('v2').value, d: document.getElementById('v3').value, q: document.getElementById('v1').value, a: document.getElementById('v2').value };
+            if(t === 'b') db.books.push(data); else db.tests.push(data);
+            localStorage.setItem('musa_v3_db', JSON.stringify(db));
+            alert("İşlendi!"); go(t === 'b' ? 'arsiv' : 'test');
+        }
+
+        function del(t, i) {
+            if(t === 'b') db.books.splice(i, 1); else db.tests.splice(i, 1);
+            localStorage.setItem('musa_v3_db', JSON.stringify(db)); go(t === 'b' ? 'arsiv' : 'test');
+        }
+
+        function toggleM(x) { const s = document.getElementById('side'); if(x===false) s.classList.remove('active'); else s.classList.toggle('active'); }
+        function check(i, a) { alert(document.getElementById('ans'+i).value.toLowerCase() === a.toLowerCase() ? "Başarılı!" : "Hatalı!"); }
+
+        window.onload = () => go('ana');
+    </script>
+</body>
+</html>
